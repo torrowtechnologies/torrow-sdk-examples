@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B2 · Guest order + payment</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <nav class="nav"><a href="/">← hub</a></nav>
+      <h1>B2 · Guest order + payment</h1>
+      <p class="lead">
+        Без Bearer: <code>cases.get(caseId, { securityToken })</code> → <code>getTicketPaymentUrl</code>. При пустом URL
+        — короткий poll (как payment process в приложении).
+      </p>
+
+      <form id="guest-form">
+        <label>
+          caseId
+          <input name="caseId" required autocomplete="off" />
+        </label>
+        <label>
+          securityToken (<code>OrderResp.consumerSecurityToken</code>)
+          <input name="securityToken" required autocomplete="off" />
+        </label>
+        <label>
+          caseParticipantId (опц.)
+          <input name="caseParticipantId" autocomplete="off" />
+        </label>
+        <button type="submit">Загрузить статус / paymentUrl</button>
+      </form>
+
+      <p id="pay-link" hidden>
+        <a id="pay-anchor" href="#" target="_blank" rel="noopener">Открыть оплату</a>
+      </p>
+      <p class="terms">
+        Страница работает на сервисе Torrow:
+        <a href="https://info.torrow.net/useragreement" target="_blank" rel="noopener">пользовательское соглашение</a>
+      </p>
+
+      <pre class="log" id="log"></pre>
+    </main>
+    <script type="module" src="/src/guest-order/main.ts"></script>
+  </body>
+</html>

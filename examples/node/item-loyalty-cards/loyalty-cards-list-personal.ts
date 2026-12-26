@@ -1,0 +1,33 @@
+/**
+ * Персональный список карт — `client.loyalty.cards.list`.
+ */
+import { openExampleAuthSession } from "../_shared/session-otp-chain.js";
+
+async function main(): Promise<void> {
+  // Auth (openExampleAuthSession):
+  // - appCredentials (Basic) для refresh/OTP на шлюзе; опциональны, если в файле уже есть access
+  // - FileTokenStorage: путь к JSON-файлу токенов сессии (TORROW_TOKEN_FILE)
+  // - deviceId из файла/env + deviceType из env
+  // - TorrowAuth.connect → refresh при необходимости; если токенов нет — OTP (IMAP/stdin)
+  // - если access не появился — выход с понятным сообщением
+  // Готовый API-клиент: access-токен подставляется сам
+  const { client } = await openExampleAuthSession({
+    userAgent: "torrow-sdk-example/loyalty-cards-list-personal",
+  });
+
+  // Страница личного списка: items — не больше take, hasMore — есть ли следующая страница (skip + take).
+  const { items, hasMore } = await client.loyalty.cards.list({ take: 30, skip: 0, includeBalance: true });
+  console.log(
+    JSON.stringify({
+      count: items.length,
+      hasMore,
+      sampleIds: items.slice(0, 5).map((c) => (c.id ? `${c.id.slice(0, 8)}…` : "?")),
+    }),
+  );
+  console.log("loyalty-cards-list-personal: OK");
+}
+
+main().catch((e: unknown) => {
+  console.error(e);
+  process.exit(1);
+});

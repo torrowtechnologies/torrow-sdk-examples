@@ -1,0 +1,29 @@
+{
+  "name": "torrow-sdk-browser-examples",
+  "private": true,
+  "version": "0.81.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/node-bin.mjs vite",
+    "build": "node scripts/node-bin.mjs vite build",
+    "preview": "node scripts/node-bin.mjs vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/node-bin.mjs vitest run"
+  },
+  "dependencies": {
+    "@torrow/sdk-auth": "0.81.0",
+    "@torrow/sdk-brand-assets": "0.81.0",
+    "@torrow/sdk-client": "0.81.0",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^20.14.5",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.2.0",
+    "vitest": "^5.0.1"
+  }
+}

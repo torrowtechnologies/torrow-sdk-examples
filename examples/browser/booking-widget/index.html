@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B1 · Booking widget</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <nav class="nav"><a href="/">← hub</a></nav>
+      <h1>B1 · Booking widget</h1>
+      <p class="lead">
+        Lit Web Component с Shadow DOM: <code>services.get</code> → <code>getCheckInSchedule(FreeTimeSlots)</code> →
+        <code>createOrder</code>. После заказа — <code>OrderResp.consumerSecurityToken</code> для гостевой оплаты (B2).
+        Входа нет, поэтому ключ разработчика виджет не передаёт.
+      </p>
+
+      <form id="demo-config">
+        <label>
+          serviceId (публичная услуга)
+          <input name="serviceId" required placeholder="torrow id услуги" autocomplete="off" />
+        </label>
+        <button type="submit">Открыть виджет</button>
+      </form>
+
+      <torrow-booking-widget id="booking-widget"></torrow-booking-widget>
+
+      <pre class="log" id="log"></pre>
+    </main>
+    <script type="module" src="/src/booking-widget/main.ts"></script>
+    <script type="module">
+      const form = document.querySelector("#demo-config");
+      const widget = document.querySelector("#booking-widget");
+      const log = document.querySelector("#log");
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const serviceId = new FormData(form).get("serviceId")?.toString().trim();
+        if (serviceId) widget.setAttribute("service-id", serviceId);
+      });
+      widget.addEventListener("torrow-order-created", (event) => {
+        log.textContent = JSON.stringify(event.detail, null, 2);
+      });
+      widget.addEventListener("torrow-error", (event) => {
+        log.textContent = `Ошибка на этапе ${event.detail.action}`;
+      });
+    </script>
+  </body>
+</html>

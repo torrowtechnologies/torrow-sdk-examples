@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B3 · SPA OTP auth</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <nav class="nav"><a href="/">← hub</a></nav>
+      <h1>B3 · SPA OTP auth</h1>
+      <p class="lead">
+        <code>TorrowAuth.loginWithOtp</code> + <code>LocalStorageTokenStorage</code> + UI <code>getCode</code>.
+      </p>
+      <p class="warn">
+        Пример входит на встроенном ключе SDK. До выпуска продукта получите собственный (бесплатно) и подставьте его в
+        константу <code>appCredentials</code> в <code>src/spa-auth/main.ts</code>.
+      </p>
+
+      <form id="login-form">
+        <label>
+          accountType
+          <select name="accountType">
+            <option value="Phone">Phone</option>
+            <option value="Email">Email</option>
+          </select>
+        </label>
+        <label>
+          Страна (регион учётной записи; фиксируется при первом входе)
+          <input name="countrySearch" placeholder="Поиск: название или +код" autocomplete="off" />
+          <select name="country"></select>
+        </label>
+        <label>
+          Телефон без кода страны (или полный номер с «+») / email
+          <input name="accountName" required autocomplete="username" />
+        </label>
+        <button type="submit">Отправить код / войти</button>
+      </form>
+
+      <form id="code-form" hidden>
+        <label>
+          OTP code
+          <input name="code" inputmode="numeric" autocomplete="one-time-code" />
+        </label>
+        <button type="submit">Подтвердить код</button>
+      </form>
+
+      <div class="panel">
+        <button type="button" class="secondary" id="connect-btn">Restore (connect)</button>
+        <button type="button" class="secondary" id="refresh-btn">session.refresh()</button>
+        <button type="button" class="secondary" id="logout-btn">logout</button>
+        <button type="button" class="secondary" id="profiles-btn">profiles.list</button>
+      </div>
+
+      <p class="terms">
+        Страница работает на сервисе Torrow:
+        <a href="https://info.torrow.net/useragreement" target="_blank" rel="noopener">пользовательское соглашение</a>
+      </p>
+
+      <pre class="log" id="log"></pre>
+    </main>
+    <script type="module" src="/src/spa-auth/main.ts"></script>
+  </body>
+</html>

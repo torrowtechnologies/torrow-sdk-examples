@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Torrow SDK — browser examples</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <h1>Torrow SDK · browser examples</h1>
+      <p class="lead">
+        Виджеты и SPA на <code>@torrow/sdk-client</code> + <code>@torrow/sdk-auth</code>. Запросы
+        <code>/api</code> передаёт на torrow.net прокси Vite. Ключ разработчика, CORS и условия Torrow — в
+        <code>README.md</code>.
+      </p>
+      <ul class="cards">
+        <li>
+          <a href="./booking-widget/"><strong>B1 · Booking widget</strong></a>
+          <span>услуга → слот → createOrder → guest token</span>
+        </li>
+        <li>
+          <a href="./guest-order/"><strong>B2 · Guest order + payment</strong></a>
+          <span>securityToken → case → paymentUrl</span>
+        </li>
+        <li>
+          <a href="./spa-auth/"><strong>B3 · SPA OTP auth</strong></a>
+          <span>loginWithOtp + LocalStorageTokenStorage</span>
+        </li>
+        <li>
+          <a href="./contact-card/"><strong>B5 · Contact card</strong></a>
+          <span>anonymous ?id= → карточка контакта (YClients-like)</span>
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>
