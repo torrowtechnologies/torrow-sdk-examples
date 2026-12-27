@@ -23,8 +23,8 @@
 
 ## Категории
 
-Известное имя ошибки сервера определяет категорию первым (`VALIDATION_FAILED` → `InvalidInput`, имя и код
-CAS-отказа → `VersionConflict`). Затем статус HTTP:
+Известное имя ошибки сервера определяет категорию первым (`VALIDATION_FAILED` и `WRONG_OBJECT_TYPE` → `InvalidInput`,
+`OBJECT_NOT_FOUND` и `OBJ_OBJECT_NOT_FOUND` → `NotFound`, имя и код CAS-отказа → `VersionConflict`). Затем статус HTTP:
 
 | HTTP | Категория |
 | --- | --- |
@@ -74,10 +74,41 @@ try {
 - Состояние одного шага — `error.getEffectState(step)`: `Applied`, `NotApplied`, `Unknown` или `undefined`, если
   шага нет. Например, отказ создания заказа: `error.getEffectState(PaymentProviderEffectStep.CreateOrder)` —
   `NotApplied` (заказа нет, можно выбрать другое время) или `Unknown` (сначала проверьте заказы пользователя).
+- `Conflict` не доказывает, что ничего не записано: при переносе рядом с другой записью клиента
+  (`ApiErrorName.ConsumerCaseTooClose`) сервер отказывает, уже сохранив новое время, а при возврате отменённого заказа в
+  работу (`cases.planCase`, `takeInWork`, `returnToVerification`) — уже сменив состояние. Исход — в `effects`; если их
+  нет, перечитайте заказ.
 - `request` описывает запрос, который отказал, — в составном методе это может быть чтение. Отправлялась ли запись,
   говорит стадия `failureAt`. У `bookings.create`, `changeOrder` и `cancel` она есть всегда: `error.failureAt ===
   BookingFailureAt.BeforeWrite` — запись не отправлялась
   ([исход отказа](booking-wizard.md#исход-отказа-create-changeorder-и-cancel)).
+
+## Лимит элементов тарифа
+
+Тариф ограничивает число элементов каждого типа у пользователя. На пределе `create` элемента и `saveToMindMap`
+отказывают с категорией `InvalidState` и именем `ApiErrorName.MaxNumberOfPersonalItems`. Сервер проверяет лимит до
+записи, поэтому ничего не создано. Повтор не поможет: место освобождает удаление ненужных элементов.
+`serverError.message` — готовый текст для пользователя.
+
+```ts
+import { ApiErrorName, TorrowSdkError } from "@torrow/sdk-client";
+
+/** Текст для пользователя, если достигнут лимит тарифа; иначе `undefined`. */
+export function itemLimitMessage(error: unknown): string | undefined {
+  if (error instanceof TorrowSdkError && error.http?.apiErrorName === ApiErrorName.MaxNumberOfPersonalItems) {
+    return error.serverError?.message ?? "Достигнут лимит элементов тарифа: удалите ненужные и повторите.";
+  }
+
+  return undefined;
+}
+```
+
+`serverError.parameters.number` — сколько элементов у пользователя сейчас, а не предел тарифа: после перехода на меньший
+тариф их может быть больше предела.
+
+`grantAccess` обрабатывает профили по одному и при лимите **не отказывает**: ответ успешный, а профили, которым доступ
+не выдан, лежат в `failedToParticipate`. Проверяйте этот список после каждого вызова: у лимита
+`torrowError.name === ApiErrorName.MaxNumberOfPersonalItems`.
 
 ## Безопасная диагностика
 

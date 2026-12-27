@@ -59,7 +59,7 @@ async function main(): Promise<void> {
     assert.ok(reason, `Ожидался конфликт доступности заказа, получено ${rejection.http?.apiErrorName ?? "без имени"}`);
 
     // Конфликт доступности сервер находит до первой записи: effect CreateOrder доказывает, что заказ не создан,
-    // при любом HTTP-статусе (сервер отдаёт такие отказы с 500). Можно сразу предложить другое время.
+    // при любом HTTP-статусе (409, на прежних версиях сервера — 500). Можно сразу предложить другое время.
     const createOrder = rejection.getEffectState(PaymentProviderEffectStep.CreateOrder);
     assert.equal(createOrder, TorrowSdkEffectState.NotApplied, "Конфликт доступности: заказ не создан");
 
