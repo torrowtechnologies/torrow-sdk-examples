@@ -155,10 +155,7 @@ async function main(): Promise<void> {
     files: updateMedia.files,
     image: updateMedia.image,
   };
-  const updated = await client.notes.update(noteToUpdate, {
-    versionToCheck: read.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.notes.update(noteToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // 9. Прочитать заметку после update.

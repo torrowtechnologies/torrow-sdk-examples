@@ -34,8 +34,19 @@
 `create(body, options?)` принимает `ItemCreateOptions` (`profileId`, `parentId`, `publicityType`, …),
 `update` / `patch` — `ItemWriteOptions` (`versionToCheck`, `isNeedAnnouncement`, `profileId`, `securityToken`,
 `signal`). Опция, которую эндпоинт домена не поддерживает, — `InvalidInput` до HTTP с
-`problems[0].code = ItemInputProblemCode.UnsupportedOption`. `versionToCheck` включает проверку версии на сервере;
-отказ — `VersionConflict`.
+`problems[0].code = ItemInputProblemCode.UnsupportedOption`.
+
+`update` всегда проверяет версию элемента и берёт её из `meta.version` тела, поэтому прочитанный элемент записывается обратно
+без опций:
+
+```ts
+const note = await client.notes.get(noteId);
+await client.notes.update({ ...note, name: "Новое имя" });
+```
+
+Если элемент успели изменить после чтения, приходит `VersionConflict`: прочитайте его заново и повторите правку. Тело,
+собранное без `meta`, передавайте с `versionToCheck`; если заданы обе версии, действует опция. Без версии — `InvalidInput`
+до HTTP с `problems[0].code = ItemInputProblemCode.VersionRequired`.
 
 ## Настройки карточки
 
@@ -53,6 +64,13 @@
 Результат — `{ itemId, item, changed }`: при отсутствии изменений `item` — прочитанный элемент, иначе ответ PUT.
 Повторов, повторного чтения и отката нет. Отказ содержит `effects` целевой записи: `NotApplied`, `Unknown`,
 `Applied`; после `Unknown` прочитайте состояние перед новой записью.
+
+Исключение из замены целиком — `checkinPermission` в `services.patch` и `cases.patch`. Уровень доступа и «Повторная
+регистрация» — независимые настройки, поэтому непереданная сохраняется:
+`{ checkinPermission: { consumerMinTimeSecBetweenCasesInService: 18000 } }` не закроет запись для гостей.
+`consumerMinTimeSecBetweenCasesInService: null` снимает «Повторную регистрацию», `checkinPermission: null` — обе
+настройки. `create` и `update` ничего не подставляют: без `userAccessLevel` сервер сохранит `Authenticated`, поэтому для
+записи без входа передавайте `UserAccessLevel.Unauthenticated` каждый раз.
 
 Цена услуги, ресурса и дела задаётся только через `priceInfo.settings`. Пропуск `priceInfo` сохраняет цены,
 непустой `settings` заменяет их целиком. В `services.patch` и `{ priceInfo: null }`, и
@@ -74,8 +92,7 @@
 версии: `service.meta` относится к самой услуге, `personalInfo.meta` — к связи текущего участника с ней. Равенства ожидать
 не следует. `isNeedAnnouncement: false` отключает объявление, но не обновление персональных связей.
 
-Для CAS нужна версия услуги, а не персональной связи: `services.update(body, { versionToCheck: service.meta?.version })`.
-`meta` прочитанной услуги в теле без `versionToCheck` проверку не включает: SDK вырезает версию из тела.
+При записи проверяется версия услуги, а не персональной связи: `meta.version` прочитанной услуги или `versionToCheck`.
 
 Например, после переименования изменятся обе версии:
 

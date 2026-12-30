@@ -82,7 +82,7 @@ ISO-датами; `Date` означает точность пользовате�
 
 `ResourceGroup.minResources`/`maxResources` ограничивают число разных выбранных ресурсов. `maxTotalAmount` ограничивает суммарное количество, а `BookingResourceReq.amount` задаёт количество конкретной позиции.
 
-Ресурс связывается с уже сохранённой услугой через `ResourceBuilder.attachToService`. Не заполняйте `resourceGroupList.resourceIdList` для обычных групп вручную: состав выводится сервером из связей ресурсов.
+Ресурс связывается с уже сохранённой услугой через `ResourceBuilder.attachToService`. Не заполняйте `resourceGroupList.resourceIdList` для обычных групп вручную: состав выводится сервером из связей ресурсов. Этот список связь не заменяет: запись на ресурс без неё сервер отклоняет (`ApiErrorName.ResourceNotLinkedToService`, `InvalidInput`).
 
 ## Порядок шагов
 

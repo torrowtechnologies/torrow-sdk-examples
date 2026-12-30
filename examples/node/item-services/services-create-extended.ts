@@ -114,6 +114,8 @@ function buildServiceExtended(refs: { executorProfileId: string }): ServiceItemF
     needApproval: true,
     timeAlignment: 3600,
     orderQuote: 1,
+
+    // Перерыв между заказами, секунды: 0 — без перерыва, 900 — 15 минут.
     marginTime: 0,
     executorUsagePercent: 0.75,
 

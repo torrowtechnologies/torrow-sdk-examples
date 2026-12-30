@@ -1,5 +1,5 @@
 /**
- * Повторяемое событие по нечётным неделям: Schedules.range → отмена одного появления и перенос другого → Timetable; тот же Schedule у ресурсов и услуг.
+ * Повторяемое событие по нечётным неделям: Schedules.range → отмена одного появления и перенос другого → Schedules.endAfter (закончить серию раньше); тот же Schedule у ресурсов и услуг.
  * Ресурсы и услуги пишут расписание так же: `resources.patch` / `services.patch`, поле `schedule`.
  * @exampleMutates true
  * Сессия: openExampleAuthSession; все предметные ID получает пример через SDK.
@@ -78,6 +78,7 @@ async function main(): Promise<void> {
   const beginning = firstMondayAt10Utc(new Date());
   const ending = new Date(beginning.getTime() + DURATION_MS);
   const windowEnd = new Date(beginning.getTime() + 7 * WEEK_MS);
+  const lastEnding = new Date(ending.getTime() + 6 * WEEK_MS);
 
   // Первая неделя начинается в момент firstWeekDate. Как приложение Torrow, берём полночь понедельника у владельца
   // (Москва): неделя идёт с понедельника по воскресенье по московскому времени, а не с 00:00 UTC.
@@ -105,8 +106,11 @@ async function main(): Promise<void> {
     name: CASE_NAME,
     caseType: CaseType.RepeatedTime,
     createSingleCases: false,
+
+    // Даты события — границы всей серии: endDate — конец последнего появления (неделя 7), иначе в следующие недели сервер
+    // серию не покажет.
     beginDate: beginning,
-    endDate: ending,
+    endDate: lastEnding,
     schedule,
   };
   const expectedSeries = [0, 2, 4, 6].map((week) => new Date(beginning.getTime() + week * WEEK_MS).toISOString());
@@ -171,7 +175,15 @@ async function main(): Promise<void> {
       after.every((occurrence) => occurrence.endDate.getTime() - occurrence.beginDate.getTime() === DURATION_MS),
       "длительность появлений сохранена",
     );
-    console.log(`Серия ${caseId}: было ${before.length} появления, стало ${after.length}.`);
+
+    // 6. Закончить серию раньше: последним остаётся третье появление. Его задают исходные границы, до переноса, — как в
+    //    шаге 1. Результат endAfter — готовый вход patch: расписание и обе даты события с учётом переноса.
+    await client.cases.patch(caseId, Schedules.endAfter(savedSchedule, before[2]));
+    const ended = await readOccurrences(client, caseId, beginning, windowEnd);
+    assert.deepEqual(starts(ended), [expectedSeries[0], moveTo.toISOString()], "появления законченной серии");
+    console.log(
+      `Серия ${caseId}: было ${before.length} появления, после исключений ${after.length}, в законченной ${ended.length}.`,
+    );
   } catch (error: unknown) {
     primaryError = error;
   }
@@ -197,7 +209,7 @@ async function main(): Promise<void> {
   if (cleanupError) {
     throw cleanupError;
   }
-  console.log("cases-schedule-exceptions: серия, отмена, перенос, разбор и очистка — OK");
+  console.log("cases-schedule-exceptions: серия, отмена, перенос, разбор, окончание и очистка — OK");
 }
 
 main().catch((error: unknown) => {

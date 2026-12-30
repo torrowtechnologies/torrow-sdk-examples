@@ -67,10 +67,7 @@ async function main(): Promise<void> {
     ...readAfterCreate,
     ...updatedContact,
   };
-  const updated = await client.contacts.update(contactToUpdate, {
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.contacts.update(contactToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение контакта после обновления + сверка с updatedContact

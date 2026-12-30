@@ -24,7 +24,9 @@
 ## Категории
 
 Известное имя ошибки сервера определяет категорию первым (`VALIDATION_FAILED` и `WRONG_OBJECT_TYPE` → `InvalidInput`,
-`OBJECT_NOT_FOUND` и `OBJ_OBJECT_NOT_FOUND` → `NotFound`, имя и код CAS-отказа → `VersionConflict`). Затем статус HTTP:
+`OBJECT_NOT_FOUND` и `OBJ_OBJECT_NOT_FOUND` → `NotFound`, `ITEM_IS_READONLY` (элемент удалён) → `InvalidState`,
+`TOKEN_REQUEST_VALIDATION_ERROR` и `ACCOUNT_DELETED` → `AuthenticationRequired`, имя и код CAS-отказа →
+`VersionConflict`). Затем статус HTTP:
 
 | HTTP | Категория |
 | --- | --- |
@@ -74,10 +76,18 @@ try {
 - Состояние одного шага — `error.getEffectState(step)`: `Applied`, `NotApplied`, `Unknown` или `undefined`, если
   шага нет. Например, отказ создания заказа: `error.getEffectState(PaymentProviderEffectStep.CreateOrder)` —
   `NotApplied` (заказа нет, можно выбрать другое время) или `Unknown` (сначала проверьте заказы пользователя).
-- `Conflict` не доказывает, что ничего не записано: при переносе рядом с другой записью клиента
-  (`ApiErrorName.ConsumerCaseTooClose`) сервер отказывает, уже сохранив новое время, а при возврате отменённого заказа в
-  работу (`cases.planCase`, `takeInWork`, `returnToVerification`) — уже сменив состояние. Исход — в `effects`; если их
-  нет, перечитайте заказ.
+- `Conflict` сам по себе не доказывает, что ничего не записано: при создании заказа сервер находит нехватку мест и
+  близкую запись клиента (`ApiErrorName.MaxNumberOfConsumers`, `ConsumerCaseTooClose`) уже после записи заказа, и только
+  `CreateOrder: NotApplied` говорит, что заказа нет. Исход — в `effects`; если их нет, перечитайте данные. Исключение —
+  отказы при переносе и возврате заказа в работу из следующего пункта: они и без `effects` означают, что заказ прежний.
+- При изменении заказа (`bookings.changeOrder`, `services.updateOrder`, `updateOrderInfo`) и возврате отменённого или
+  отклонённого в работу (`cases.planCase`, `takeInWork`, `returnToVerification`) отказы из-за занятого времени, ресурса,
+  близкой записи и другой стоимости (`ApiErrorName.OrderPriceChangeForbidden`) приходят до изменений: заказ прежний,
+  перечитывать его не нужно.
+- Ресурс не привязан к услуге (`ApiErrorName.ResourceNotLinkedToService`, `InvalidInput`) — отказ расписаний, создания и
+  изменения заказа. Повтор и другое время не помогут: нужен другой ресурс или привязка ресурса к услуге. Заказ не создан
+  или не изменён. Id непривязанных ресурсов для менеджера — `serverError.parameters.resource_id_list`, готовый текст —
+  `serverError.message` (в `bookings.changeOrder` — `publicMessage`).
 - `request` описывает запрос, который отказал, — в составном методе это может быть чтение. Отправлялась ли запись,
   говорит стадия `failureAt`. У `bookings.create`, `changeOrder` и `cancel` она есть всегда: `error.failureAt ===
   BookingFailureAt.BeforeWrite` — запись не отправлялась

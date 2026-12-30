@@ -84,10 +84,7 @@ async function main(): Promise<void> {
       ...before,
       state: LoyaltyCardState.Blocked,
     };
-    const updated = await client.loyalty.cards.update(toUpdate, {
-      versionToCheck: before.meta?.version ?? undefined,
-      isNeedAnnouncement: false,
-    });
+    const updated = await client.loyalty.cards.update(toUpdate);
     console.log(
       "update (deactivate → Blocked):",
       JSON.stringify({

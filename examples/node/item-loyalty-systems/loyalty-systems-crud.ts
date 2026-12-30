@@ -76,10 +76,7 @@ async function main(): Promise<void> {
     ...readAfterCreate,
     ...updatedSystem,
   };
-  const updated = await client.loyalty.systems.update(systemToUpdate, {
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.loyalty.systems.update(systemToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение программы после обновления + сверка с updatedSystem

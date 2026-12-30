@@ -34,7 +34,7 @@ declare const client: import("@torrow/sdk-client").TorrowClient;
 | --- | --- | --- |
 | Простой тег | `vip` | `!isCategoryTag(tag)` |
 | Тег с категорией `<значение>:<категория>` | `Москва:Город` | `isCategoryTag(tag)`; части — `parseItemTag(tag)` |
-| Тег настройки поведения услуги или ресурса | `60:MarginTime`, `HideMessengerNotifications` | `isServiceBehaviorSettingsTag` / `isResourceBehaviorSettingsTag` |
+| Тег настройки поведения услуги или ресурса | `60:DisableUpdateOrderTime`, `HideMessengerNotifications` | `isServiceBehaviorSettingsTag` / `isResourceBehaviorSettingsTag` |
 
 Значения настроек поведения читают не из строки тега, а из `behaviorSettings` или, если есть только список тегов,
 функциями `parseServiceBehaviorSettings` / `parseResourceBehaviorSettings`. Меняют настройки

@@ -83,10 +83,7 @@ async function main(): Promise<void> {
 
   // Результат update — событие. Сбой восстановления личных напоминаний пришёл бы отказом с effects (у этого события
   // напоминаний нет, шаг не нужен).
-  const updated = await client.cases.update(caseToUpdate, {
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.cases.update(caseToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение события после обновления + сверка с updatedCase

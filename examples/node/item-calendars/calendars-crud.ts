@@ -63,10 +63,7 @@ async function main(): Promise<void> {
     ...readAfterCreate,
     ...updatedCalendar,
   };
-  const updated = await client.calendars.update(calendarToUpdate, {
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.calendars.update(calendarToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение календаря после обновления + сверка с updatedCalendar

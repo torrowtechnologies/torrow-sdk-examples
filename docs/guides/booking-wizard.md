@@ -112,7 +112,7 @@ start ──► InputRequired ──next(choice)──► … ──► ReadyToC
 | Стадия | Effect | Когда | Что делать |
 | --- | --- | --- | --- |
 | `BeforeWrite` | `NotApplied` | запрос создания не отправлялся: проверка выбора, сбой чтения услуги или профилей, нет токена | сбой сети или сервера — повторить `create`; отказ с причиной — исправить выбор |
-| `Write` | `NotApplied` | сервер отказал до записи заказа (время, ресурс, количество — `Conflict`, `getServiceOrderConflictReason`; не выбран способ оплаты) или подтвердил откат (например, `LoyaltyCardRequired` — нужна карта лояльности; `Conflict` с именем `ApiErrorName.MaxNumberOfConsumers` — не хватает мест, `ConsumerCaseTooClose` — у клиента есть близкая запись на эту услугу) | исправить выбор и снова `create`; при `LoyaltyCardRequired` — сначала карта клиента |
+| `Write` | `NotApplied` | сервер отказал до записи заказа (время, ресурс, количество — `Conflict`, `getServiceOrderConflictReason`; ресурс не привязан к услуге — `InvalidInput` с именем `ApiErrorName.ResourceNotLinkedToService`, текст — `serverError.message`; не выбран способ оплаты) или подтвердил откат (например, `LoyaltyCardRequired` — нужна карта лояльности; `Conflict` с именем `ApiErrorName.MaxNumberOfConsumers` — не хватает мест, `ConsumerCaseTooClose` — у клиента есть близкая запись на эту услугу) | исправить выбор и снова `create`; при `LoyaltyCardRequired` — сначала карта клиента |
 | `Write` | `Unknown` | сбой сети, отмена, отказ оплаты без подтверждённого отката, ответ без id заказа | заказ мог быть создан: сначала проверить заказы пользователя |
 
 Подробности, включая то, что остаётся на сервере после отказа, — field-docs шага
@@ -142,21 +142,58 @@ start ──► InputRequired ──next(choice)──► … ──► ReadyToC
 Токен — секрет: не логируйте, ссылку с ним отдавайте только самому гостю. Id участника без токена бесполезен (сервер
 отвечает `AccessDenied`).
 
+**Гость вошёл после записи.** Запись по контактным данным сервер обычно не считает записью вошедшего пользователя, а
+мастер с Bearer токен заказа не передаёт. Поэтому у клиента с `getAccessToken` перенос и отмена недоступны
+(`rescheduleAllowed: false`, `cancelScope` `NotAllowed`) или заказ не читается вовсе (`AccessDenied`). Ведите такую
+запись той же сессией мастера через клиент без `getAccessToken`: он передаёт токен заказа и при чтении, и при переносе, и
+при отмене.
+
+```ts
+import { TorrowClient, type BookingTimePeriod, type BookingWizardSession } from "@torrow/sdk-client";
+
+// Без getAccessToken: мастер передаёт токен заказа из сессии. Остальные настройки — как у основного клиента.
+const guestClient = new TorrowClient();
+
+/** Переносит запись, которую гость сделал до входа; `false` — перенос недоступен. */
+export async function moveGuestBooking(session: BookingWizardSession, timePeriod: BookingTimePeriod): Promise<boolean> {
+  const { session: current, detail } = await guestClient.bookings.getOrder(session);
+  if (!detail.rescheduleAllowed) {
+    return false;
+  }
+  await guestClient.bookings.changeOrder(current, { timePeriod });
+
+  return true;
+}
+```
+
+Отмена — так же: `guestClient.bookings.cancel(session)`. Записи, сделанные после входа, ведите клиентом с
+`getAccessToken`, даже если в сессии есть `consumerSecurityToken`: `create` сохраняет его и вошедшему.
+
 ## Изменение и отмена заказа
 
 Право на действие — операции заказа, прочитанного от имени вызывающего, а не роль; заранее его показывают
-`detail.rescheduleAllowed`, `resourcesChangeAllowed` и `cancelScope` (`orderActions`). Перед записью SDK читает заказ
-и проверяет правила сервера, а также правила SDK, которых сервер не проверяет (сеанс и обращение не переносятся, запрет
-переноса настройкой услуги `disableUpdateOrderTimeBeforeMinutes`); отказы сервера до записи приходят теми же причинами
-(`BookingWizardErrorReason`). После переноса сервер может заново
-подобрать ресурс группы-очереди: новый состав — в `selection` результата, и `listSlots` по сессии до и после
-переноса могут разойтись.
+`detail.rescheduleAllowed`, `resourcesChangeAllowed` и `cancelScope` (`orderActions`). Клиент переносит заказ, только
+пока он в нём единственный неотменённый клиент, с прежней длительностью и стоимостью; заказ с несколькими клиентами
+переносит организатор — владелец, менеджер, держатель `UpdateOrder` или исполнитель. Организатору можно перенести заказ и
+на время с другой стоимостью, а сменить длительность — через `services.updateOrderInfo`: мастер при переносе не меняет её
+никому.
 
-| Вход `changeOrder` | Запрос | Проверки до записи |
-| --- | --- | --- |
-| `{ timePeriod }` | `updateorderinfo` (путь приложения для всех ролей) | `RescheduleNotAllowed`, `OrderDurationChange`, `SlotUnavailable` |
-| `{ resourceGroups }` | `updateorder` с полным составом | `ResourcesChangeNotAllowed`, набор группы, `ResourceUnavailable` |
-| оба | одна запись `updateorder` | всё выше — на новое время и новый состав |
+Перед записью SDK читает заказ и проверяет правила сервера, а также правила SDK, которых сервер не проверяет (сеанс и
+обращение не переносятся, запрет переноса настройкой услуги `disableUpdateOrderTimeBeforeMinutes`); отказы сервера до записи приходят теми же причинами
+(`BookingWizardErrorReason`). Два правила проверяет только сервер, тоже до записи: стоимость при переносе клиентом
+(`OrderPriceChange`) и близкую запись клиента (`Conflict` без причины, `ApiErrorName.ConsumerCaseTooClose`). Если ресурс
+заказа отвязали от услуги, отказывает чтение слотов или запись: `InvalidInput` без причины,
+`ApiErrorName.ResourceNotLinkedToService`, заказ не изменён. Текст для пользователя у всех этих отказов —
+`error.publicMessage`.
+
+После переноса сервер может заново подобрать ресурс группы-очереди: новый состав — в `selection` результата, и
+`listSlots` по сессии до и после переноса могут разойтись.
+
+| Вход `changeOrder` | Запрос | Проверки до записи | Проверяет только сервер, заказ не изменён |
+| --- | --- | --- | --- |
+| `{ timePeriod }` | `updateorderinfo` (путь приложения для всех ролей) | `RescheduleNotAllowed`, `OrderDurationChange`, `SlotUnavailable` | `OrderPriceChange`, `ApiErrorName.ConsumerCaseTooClose`, `ApiErrorName.ResourceNotLinkedToService` |
+| `{ resourceGroups }` | `updateorder` с полным составом | `ResourcesChangeNotAllowed`, набор группы, `ResourceUnavailable` | `ApiErrorName.ResourceNotLinkedToService` |
+| оба | одна запись `updateorder` | всё выше — на новое время и новый состав | как у `{ timePeriod }` |
 
 Время для переноса — `listSlots` по сессии с заказом; время для нового состава — `listSlots(session, { searchPeriod,
 resourceGroups })` с тем же списком, что уйдёт в `changeOrder`. Заказ, уже загруженный `getOrder`, передайте в
@@ -176,7 +213,7 @@ resourceGroups })` с тем же списком, что уйдёт в `changeOr
 | `failureAt` | Запись | Effect шага | Что делать |
 | --- | --- | --- | --- |
 | `BeforeWrite` | не отправлялась | `NotApplied` | показать причину или повторить вызов после сбоя сети |
-| `Write` | отправлена, исход не известен; в `changeOrder` — и отказ `ApiErrorName.ConsumerCaseTooClose` (`Conflict`): новое время могло сохраниться | `Unknown` | перечитать заказ (после `create` — заказы пользователя), прежде чем повторять |
+| `Write` | отправлена, исход не известен | `Unknown` | перечитать заказ (после `create` — заказы пользователя), прежде чем повторять |
 | `Write` | отправлена, но заказ не создан или не изменён (доказано ответом сервера) | `NotApplied` | показать причину; после `create` и `changeOrder` — исправить выбор |
 | `Write` | отправлена и сохранена, но вызов отказал (отказ оплаты в `changeOrder`) | `Applied` | не повторять, перечитать заказ |
 | `AfterWrite` | выполнена, отказало действие после неё | `Applied` | не повторять, перечитать заказ |

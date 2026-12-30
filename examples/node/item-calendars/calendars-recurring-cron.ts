@@ -41,13 +41,19 @@ async function main(): Promise<void> {
   const excludedBegin = new Date(firstBegin.getTime() + DAY_MS);
   const excludedEnd = new Date(excludedBegin.getTime() + DURATION_MS);
   const windowEnd = new Date(firstBegin.getTime() + 3 * DAY_MS);
+
+  // Серия длится три дня: последнее появление — на третий.
+  const lastBegin = new Date(firstBegin.getTime() + 2 * DAY_MS);
+  const lastEnd = new Date(lastBegin.getTime() + DURATION_MS);
   const caseDraft: CaseItemForCreateOrUpdate = {
     name: "SDK recurring cron case (temp)",
     description: "Temporary five-field cron series with one excluded interval.",
     caseType: CaseType.RepeatedTime,
     createSingleCases: false,
+
+    // Даты события — границы всей серии: endDate — конец последнего появления, иначе в следующие дни сервер её не покажет.
     beginDate: firstBegin,
-    endDate: firstEnd,
+    endDate: lastEnd,
     schedule: {
       scheduleRanges: [
         {
@@ -56,7 +62,9 @@ async function main(): Promise<void> {
           recurringConditions: {
             cron: CRON,
             beginDate: firstBegin,
-            endDate: windowEnd,
+
+            // Окончание повтора включительно: появление, которое начинается в этот момент, — последнее.
+            endDate: lastBegin,
           },
         },
       ],
@@ -130,7 +138,7 @@ async function main(): Promise<void> {
       (entry): entry is TimetableVirtualOccurrence =>
         entry.kind === TimetableExpansionKind.VirtualOccurrence && entry.seriesId === caseId,
     );
-    const expectedStarts = [firstBegin.getTime(), firstBegin.getTime() + 2 * DAY_MS];
+    const expectedStarts = [firstBegin.getTime(), lastBegin.getTime()];
     if (
       appearances.length !== expectedStarts.length ||
       appearances.some(

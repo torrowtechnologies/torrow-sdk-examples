@@ -63,10 +63,7 @@ async function main(): Promise<void> {
     ...readAfterCreate,
     ...updatedContext,
   };
-  const updated = await client.contexts.update(contextToUpdate, {
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.contexts.update(contextToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение контекста после обновления + сверка с updatedContext

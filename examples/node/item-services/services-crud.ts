@@ -82,10 +82,7 @@ async function main(): Promise<void> {
     ...readAfterCreate,
     ...updatedService,
   };
-  const updated = await client.services.update(serviceToUpdate, {
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.services.update(serviceToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение услуги после обновления + сверка с updatedService

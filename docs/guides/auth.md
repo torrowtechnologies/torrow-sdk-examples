@@ -139,7 +139,7 @@ UI-сигналы: package README §«Сигналы UI». Sequence: §«Sequenc
 | Проактивный refresh по TTL | `TokenSession` (ensure fresh); срок — `accessExpiresAtMs` (от сервера / хоста), `exp` JWT — запасной |
 | 401 → refresh → retry once | **`refreshOnUnauthorized`** default **true** (opt-out `false`); пачка параллельных 401 → один refresh (повтор с уже обновлённым access) |
 | 401 без refresh-токена / refresh не удался | исходный 401 → `TorrowSdkError` `AuthenticationRequired`, `http.status: 401` |
-| Отказ refresh | токены стираются только при HTTP 400/401 или `TOKEN_REQUEST_VALIDATION_ERROR`; иначе остаются, статус `reconnecting` (`onRefreshFailure` переопределяет) |
+| Отказ refresh | токены стираются только при категории `AuthenticationRequired` (HTTP 401, `TOKEN_REQUEST_VALIDATION_ERROR`, `ACCOUNT_DELETED`); иначе остаются, статус `reconnecting`, если access истёк (`onRefreshFailure` переопределяет) |
 | Таймаут, отмена | refresh и revoke под замком с таймаутом (`timeoutMs`, по умолчанию 30 с); ожидание замка отменяется сигналом запроса |
 | Несколько процессов / вкладок | перед refresh и очисткой `TokenStorage` перечитывается: чужие обновлённые токены принимаются |
 | Явный refresh | `session.refresh()` — advanced; пример **`auth-refresh.ts`** |
@@ -252,10 +252,9 @@ Effects: отказ по коду — `DeleteUser: NotApplied`; прочие о�
 | «Сменить email / телефон» | добавить новую учётную запись, затем отвязать старую | — (смены «на месте» на сервере нет) |
 
 Отказы отвязки — домен `Account` (`AccountErrorReason`): `LastAccount` (последнюю отвязать нельзя — удаляется только
-пользователь), `AccountAlreadyRemoved`, `NotOwnAccount`. Отвязка учётной записи **текущего входа** ломает refresh:
-если сервер отвечает `ACCOUNT_DELETED`, сессия стирает токены (статус `Unauthenticated`); выданный access действует
-до своего срока. Сейчас сервер отвечает `OBJECT_NOT_FOUND_BY_PARAMS`, и сессия остаётся в `Reconnecting`: предложите войти
-заново. Ключи интеграции отвязка не отзывает.
+пользователь), `AccountAlreadyRemoved`, `NotOwnAccount`. Отвязка учётной записи **текущего входа** завершает
+сессию: следующий refresh сервер отклоняет (`TOKEN_REQUEST_VALIDATION_ERROR` или `ACCOUNT_DELETED`), сессия стирает
+токены (статус `Unauthenticated`); выданный access действует до своего срока. Ключи интеграции отвязка не отзывает.
 
 **Добавление учётной записи** — код уходит на добавляемый телефон или email (Telegram и MAX привязывает бот, SDK их
 отклоняет до запроса). Токены и сессия не меняются.

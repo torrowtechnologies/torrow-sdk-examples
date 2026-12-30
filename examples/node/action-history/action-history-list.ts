@@ -56,10 +56,7 @@ async function main(): Promise<void> {
     ...created,
     ...updatedNote,
   };
-  const updated = await client.notes.update(noteToUpdate, {
-    versionToCheck: created.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.notes.update(noteToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // `language` обязателен на шлюзе; `itemIds` сужает ленту до созданной заметки.

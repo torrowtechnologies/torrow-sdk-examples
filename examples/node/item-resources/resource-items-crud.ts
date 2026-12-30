@@ -60,10 +60,7 @@ async function main(): Promise<void> {
     ...readAfterCreate,
     ...updatedResource,
   };
-  const updated = await client.resources.update(resourceToUpdate, {
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.resources.update(resourceToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение ресурса после обновления + сверка с updatedResource

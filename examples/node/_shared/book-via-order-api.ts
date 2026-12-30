@@ -559,10 +559,7 @@ export async function setServiceOrderQuote(
 ): Promise<void> {
   const profileId = await resolveDemoProfileId(client);
   const service = await client.services.get(created.serviceId);
-  await client.services.update(
-    { ...service, orderQuote },
-    { profileId, versionToCheck: service.meta?.version ?? undefined },
-  );
+  await client.services.update({ ...service, orderQuote }, { profileId });
   created.service = await client.services.get(created.serviceId, { includeChildItemStats: true });
 }
 

@@ -4567,7 +4567,7 @@
     {
       "id": "item-cases.cases-schedule-exceptions",
       "domain": "item-cases",
-      "title": "Повторяемое событие по нечётным неделям: Schedules.range → отмена одного появления и перенос другого → Timetable; тот же Schedule у ресурсов и услуг.",
+      "title": "Повторяемое событие по нечётным неделям: Schedules.range → отмена одного появления и перенос другого → Schedules.endAfter (закончить серию раньше); тот же Schedule у ресурсов и услуг.",
       "file": "node/item-cases/cases-schedule-exceptions.ts",
       "auth": "required",
       "mutates": true,

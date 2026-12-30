@@ -146,7 +146,7 @@ async function main(): Promise<void> {
 
     for (const operation of [
       () => client.notes.get("mock-note-id"),
-      () => client.notes.update({ id: "mock-note-id", name: "Changed name", data: "" }),
+      () => client.notes.update({ id: "mock-note-id", name: "Changed name", data: "" }, { versionToCheck: 1 }),
     ]) {
       let handled = false;
       try {

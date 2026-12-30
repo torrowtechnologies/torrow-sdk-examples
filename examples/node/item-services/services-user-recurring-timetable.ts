@@ -69,6 +69,7 @@ async function main(): Promise<void> {
   const beginning = new Date(windowFrom.getTime() + HOUR_MS);
   const ending = new Date(beginning.getTime() + 30 * 60_000);
   const lastSeriesBeginning = new Date(beginning.getTime() + 2 * HOUR_MS);
+  const lastSeriesEnding = new Date(lastSeriesBeginning.getTime() + 30 * 60_000);
   const configuredService = ServiceBuilder.create({
     ...serviceDraft,
     schedule: {
@@ -87,8 +88,10 @@ async function main(): Promise<void> {
     name: "SDK mixed Timetable series (temp)",
     caseType: CaseType.RepeatedTime,
     createSingleCases: false,
+
+    // Даты события — границы всей серии: endDate — конец последнего появления, иначе позже первого сервер её не покажет.
     beginDate: beginning,
-    endDate: ending,
+    endDate: lastSeriesEnding,
     schedule: {
       scheduleRanges: [
         {

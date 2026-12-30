@@ -61,15 +61,12 @@ async function main(): Promise<void> {
   assertExampleDraftSubtreeMatchesRead(createdNote, readAfterCreate, { context: "notes-crud/create" });
 
   // Обновление заметки телом updatedNote
+  // Вместе с прочитанной заметкой уходит её версия (meta): если заметку успели изменить, придёт VersionConflict.
   const noteToUpdate: NoteItemForCreateOrUpdate = {
     ...readAfterCreate,
     ...updatedNote,
   };
-  const updated = await client.notes.update(noteToUpdate, {
-    // versionToCheck: SDK кладёт версию прочитанной заметки в meta.version тела — сервер проверяет её при записи.
-    versionToCheck: readAfterCreate.meta?.version ?? undefined,
-    isNeedAnnouncement: false,
-  });
+  const updated = await client.notes.update(noteToUpdate);
   console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
 
   // Чтение заметки после обновления + сверка с updatedNote

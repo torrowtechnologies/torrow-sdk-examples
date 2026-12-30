@@ -40,11 +40,8 @@ async function main(): Promise<void> {
     const readAfterCreate = await client.notes.get(noteId);
     assertExampleDraftSubtreeMatchesRead(createdNote, readAfterCreate, { context: "markdown/create" });
 
-    // versionToCheck — версия прочитанной заметки: сервер отклонит запись, если её успели изменить.
-    const updated = await client.notes.update(
-      { ...readAfterCreate, ...updatedNote },
-      { versionToCheck: readAfterCreate.meta?.version ?? undefined, isNeedAnnouncement: false },
-    );
+    // В теле есть версия прочитанной заметки (meta): сервер отклонит запись, если её успели изменить.
+    const updated = await client.notes.update({ ...readAfterCreate, ...updatedNote });
     console.log("update:", JSON.stringify(summarizeExampleResult(updated)));
     const readAfterUpdate = await client.notes.get(noteId);
     assertExampleDraftSubtreeMatchesRead(updatedNote, readAfterUpdate, { context: "markdown/update" });

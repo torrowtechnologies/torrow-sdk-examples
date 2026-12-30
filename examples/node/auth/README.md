@@ -197,7 +197,7 @@ npx tsx --env-file=.env examples/node/auth/functional/delete-registered-user.ts
 
 **Ограничения.** Не больше 10 кодов удаления на учётную запись в сутки; код живёт 10 минут, 3 попытки. Неверный код
 сервер возвращает как HTTP 500 с `WRONG_SESSION_ACCESS_CODE` — SDK классифицирует его как `OtpErrorReason.CodeInvalid` — ту же причину, что у неверного кода входа.
-После удаления старый refresh-токен не работает (`OBJECT_NOT_FOUND_BY_PARAMS`). Регион
+После удаления старый refresh-токен не работает (`ACCOUNT_DELETED`). Регион
 учётной записи (`TORROW_AUTH_COUNTRY`) фиксируется при первом входе — для проверки другого региона нужна новая
 учётная запись.
 

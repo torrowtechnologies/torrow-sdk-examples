@@ -1,7 +1,7 @@
 {
   "name": "torrow-sdk-browser-examples",
   "private": true,
-  "version": "0.83.0",
+  "version": "0.85.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/node-bin.mjs vite",
@@ -11,9 +11,9 @@
     "test": "node scripts/node-bin.mjs vitest run"
   },
   "dependencies": {
-    "@torrow/sdk-auth": "0.83.0",
-    "@torrow/sdk-brand-assets": "0.83.0",
-    "@torrow/sdk-client": "0.83.0",
+    "@torrow/sdk-auth": "0.85.0",
+    "@torrow/sdk-brand-assets": "0.85.0",
+    "@torrow/sdk-client": "0.85.0",
     "lit": "^3.3.3"
   },
   "devDependencies": {

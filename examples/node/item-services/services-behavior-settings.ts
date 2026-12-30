@@ -11,7 +11,6 @@ const settingsPatch: Partial<ServiceBehaviorSettings> = {
   // Название для отображения в приложении; серверное имя создаваемого заказа не меняется.
   orderName: "Запись",
   timeZone: "Asia/Almaty",
-  marginTimeSec: 3600,
   disableUpdateOrderTimeBeforeMinutes: 300,
   disableCancelMyParticipationBeforeMinutes: 300,
   unavailableBookingMessage: "Запись откроется позже",

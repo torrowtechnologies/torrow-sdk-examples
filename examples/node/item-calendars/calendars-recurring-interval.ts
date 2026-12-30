@@ -35,13 +35,20 @@ async function main(): Promise<void> {
   const beginning = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const ending = new Date(beginning.getTime() + 30 * 60 * 1000);
   const windowEnd = new Date(beginning.getTime() + 3 * 60 * 60 * 1000);
+
+  // Три появления: третье начинается через два часа после первого.
+  const lastBeginning = new Date(beginning.getTime() + 2 * 60 * 60 * 1000);
+  const lastEnding = new Date(ending.getTime() + 2 * 60 * 60 * 1000);
   const caseDraft: CaseItemForCreateOrUpdate = {
     name: "SDK recurring interval case (temp)",
     description: "Temporary interval series for Timetable example.",
     caseType: CaseType.RepeatedTime,
     createSingleCases: false,
+
+    // Даты события — границы всей серии: вне их сервер не показывает её и не занимает время. Поэтому endDate — конец
+    // последнего появления, а не первого.
     beginDate: beginning,
-    endDate: ending,
+    endDate: lastEnding,
     schedule: {
       scheduleRanges: [
         {
@@ -50,7 +57,9 @@ async function main(): Promise<void> {
           recurringConditions: {
             repeatInterval: 3600,
             beginDate: beginning,
-            endDate: windowEnd,
+
+            // Окончание повтора включительно: появление, которое начинается в этот момент, — последнее.
+            endDate: lastBeginning,
           },
         },
       ],
@@ -97,6 +106,23 @@ async function main(): Promise<void> {
     const rawSeries = rawCases.find((item) => item.itemObject?.id === caseId);
     if (!rawSeries?.schedule?.scheduleRanges?.length) {
       throw new Error("Сервер не вернул шаблон с расписанием; live-приёмка примера заблокирована.");
+    }
+
+    // Серию видно и с начала второго появления: её endDate — конец последнего. С endDate первого сервер бы её не вернул.
+    const nextPeriodCases = await client.calendars.getTimetable(
+      calendarId,
+      {
+        from: new Date(beginning.getTime() + 60 * 60 * 1000),
+        to: windowEnd,
+        strictlyInTimeRange: false,
+      },
+      {
+        visibility: TimetableDetailsVisibility.View,
+        take: 100,
+      },
+    );
+    if (!nextPeriodCases.some((item) => item.itemObject?.id === caseId)) {
+      throw new Error("Серии нет в расписании с начала второго появления: проверьте endDate события.");
     }
 
     // Серверная страница содержит исходную строку; появления вычисляются отдельным вызовом SDK.
