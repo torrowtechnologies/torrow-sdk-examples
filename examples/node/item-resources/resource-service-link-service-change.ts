@@ -41,7 +41,7 @@ async function main(): Promise<void> {
     const ending = new Date(beginning);
     ending.setUTCHours(18, 0, 0, 0);
 
-    // Вторая услуга удерживает непустой список связей Resource; первая пока не привязана.
+    // Ресурс сразу привязан ко второй услуге: отказ не должен изменить эту связь. Первая пока не привязана.
     const services = [];
     const groupIds: string[] = [];
     for (const name of ["SDK меняемая услуга", "SDK опорная услуга"]) {

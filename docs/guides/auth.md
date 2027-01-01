@@ -436,6 +436,7 @@ Low-level демо (не канон входа): **`raw/send-code.ts`** — кл
 | Ситуация | Что проверить |
 |----------|---------------|
 | **`AUTH_HEADER_MISSING`** / invalid request на auth | `appCredentials` (или дефолт SDK) / override `TORROW_CLIENT_ID` + `TORROW_CLIENT_SECRET` |
+| **`INVALID_CLIENT`** (`ApiErrorName.InvalidClient`) при входе или refresh | Ключ приложения не принят: проверьте `clientId` и `clientSecret` в `appCredentials`. Повтор и новый вход не помогут; токены сессии остаются, и с верным ключом она продолжит работу |
 | **`CODE_REQUEST_LIMIT_EXCEEDED`** | Пауза; новый `sendCode` / `loginWithOtp` |
 | **`WRONG_SESSION_ACCESS_CODE`** / **`INCORRECT_ACCESS_CODE`** | `OtpErrorReason.CodeInvalid`: ввести код снова (§2 «Ошибки кода подтверждения») |
 | **`TokenResp.status`** = `Pending` / `AwaitingSmsCode` | Не класть access в `getAccessToken` |

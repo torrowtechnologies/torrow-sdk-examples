@@ -1,8 +1,8 @@
 /**
- * Две временные услуги и один общий ресурс: адресно изменить одну связь, проверить no-op,
- * удалить её и сохранить вторую. Live-запуск создаёт данные; запускать только осознанно.
+ * Привязать ресурс к двум услугам: первая связь, вторая, изменение количества, повтор без записи, снятие обеих.
+ * Live-запуск создаёт данные; запускать только осознанно.
  */
-import { type ServiceItem, ServiceType, TorrowSdkEffectState, TorrowSdkError, UsageType } from "@torrow/sdk-client";
+import { CheckInScheduleType, ServiceType, TorrowSdkEffectState, TorrowSdkError, UsageType } from "@torrow/sdk-client";
 import { ResourceBuilder, ServiceBuilder } from "@torrow/sdk-client/builders";
 import { openExampleAuthSession } from "../_shared/session-otp-chain.js";
 import { EXAMPLE_CLIENT_FIELD_REQUIREMENTS } from "../_shared/service-client-fields.js";
@@ -26,14 +26,13 @@ async function main(): Promise<void> {
   let primaryFailure: unknown;
   let skipCleanup = false;
   try {
-    // Одинаковый usageType необходим для обеих групп одного Resource.
+    // Способ использования группы (Rent) должен совпадать с usageType ресурса, который к ней привязывают.
     const start = new Date();
     start.setUTCDate(start.getUTCDate() + 1);
     start.setUTCHours(9, 0, 0, 0);
     const end = new Date(start);
     end.setUTCHours(18, 0, 0, 0);
-    const services: ServiceItem[] = [];
-    const groupIds: string[] = [];
+    const links: { serviceId: string; groupId: string }[] = [];
     for (const name of serviceNames) {
       const built = ServiceBuilder.create({
         name,
@@ -54,16 +53,17 @@ async function main(): Promise<void> {
       if (!built.resourceGroupIds.room) {
         throw new Error("Созданная услуга не содержит группы.");
       }
-      services.push(service);
-      groupIds.push(built.resourceGroupIds.room);
+      links.push({ serviceId: service.id, groupId: built.resourceGroupIds.room });
     }
 
-    // Оба соседа должны существовать до адресной операции: пустой raw список неоднозначен.
+    const [first, second] = links;
+    if (!first || !second) {
+      throw new Error("Для примера нужны две услуги.");
+    }
+
+    // Ресурс создаётся без услуг: связи добавляются отдельными вызовами.
     const created = await client.resources.create(
-      ResourceBuilder.create({ name: resourceName, usageType: UsageType.Rent })
-        .attachToService(services[0]!, groupIds[0]!)
-        .attachToService(services[1]!, groupIds[1]!)
-        .build().body,
+      ResourceBuilder.create({ name: resourceName, usageType: UsageType.Rent }).build().body,
       { profileId },
     );
     resourceId = created.id ?? undefined;
@@ -71,51 +71,70 @@ async function main(): Promise<void> {
       throw new Error("Созданный ресурс не содержит ID.");
     }
 
-    // Отдельное чтение фиксирует соседа, root-поля и версию для явного CAS.
-    const baseline = await client.resources.get(resourceId);
-    const neighbour = baseline.serviceDescriptions?.find((link) => link.id === services[1]!.id);
-    const version = baseline.meta?.version;
-    if (!neighbour || !version || baseline.serviceDescriptions?.length !== 2) {
-      throw new Error("Ресурс не вернул две связи и версию.");
+    // Первая связь: resourceIdList группы услуги для этого не нужен.
+    const firstLink = await client.resources.upsertServiceLink(resourceId, first.serviceId, first.groupId, {
+      usageAmount: 1,
+    });
+    if (!firstLink.changed || firstLink.binding?.usageAmount !== 1) {
+      throw new Error("Первая связь не подтверждена.");
     }
 
-    // SDK вычисляет полный список из собственного raw GET и подтверждает один CAS PUT.
+    // Услуга принимает привязанный ресурс; без связи сервер ответил бы RESOURCE_IS_NOT_LINKED_TO_SERVICE.
+    await client.services.getCheckInSchedule(first.serviceId, {
+      resourceIdList: [{ resourceGroupId: first.groupId, resourceId, amount: 1 }],
+      timePeriod: { from: start, to: end },
+      type: CheckInScheduleType.FreeTimeSlots,
+      take: 10,
+    });
+    console.log("Первая связь добавлена, услуга принимает ресурс: OK");
+
+    // Вторая связь не затрагивает первую.
+    const secondLink = await client.resources.upsertServiceLink(resourceId, second.serviceId, second.groupId, {
+      usageAmount: 1,
+    });
+    const version = secondLink.item.meta?.version;
+    if (!secondLink.changed || secondLink.item.serviceDescriptions?.length !== 2 || !version) {
+      throw new Error("Вторая связь не подтверждена.");
+    }
+
+    // versionToCheck — версия, которую видел пользователь: если ресурс уже изменили, запись отклоняется.
     const changed = await client.resources.upsertServiceLink(
       resourceId,
-      services[0]!.id!,
-      groupIds[0]!,
+      first.serviceId,
+      first.groupId,
       { usageAmount: 2 },
       { versionToCheck: version },
     );
     if (!changed.changed || changed.binding?.usageAmount !== 2) {
-      throw new Error("Связь не была подтверждена ACK.");
+      throw new Error("Изменение связи не подтверждено.");
     }
     console.log("Изменена одна связь:", JSON.stringify({ resourceId, version: changed.item.meta?.version }));
 
-    // Повтор тех же полей должен вернуть полный GET-снимок без PUT.
-    const noOp = await client.resources.upsertServiceLink(resourceId, services[0]!.id!, groupIds[0]!, {
+    // Повтор тех же полей ничего не записывает.
+    const noOp = await client.resources.upsertServiceLink(resourceId, first.serviceId, first.groupId, {
       usageAmount: 2,
     });
     if (noOp.changed) {
-      throw new Error("Повторная запись не дала no-op.");
+      throw new Error("Повтор с теми же полями изменил ресурс.");
     }
     console.log("Повтор без изменения: OK");
 
-    // Удаляем лишь первую пару; вторая остаётся для доказуемого непустого ACK.
-    const removed = await client.resources.removeServiceLink(resourceId, services[0]!.id!, groupIds[0]!);
-    if (!removed.changed || removed.binding !== null) {
-      throw new Error("Удаление связи не подтверждено ACK.");
+    // Снимаем первую связь: вторая остаётся прежней.
+    await client.resources.removeServiceLink(resourceId, first.serviceId, first.groupId);
+    const afterFirst = await client.resources.get(resourceId);
+    const remaining = afterFirst.serviceDescriptions ?? [];
+    if (remaining.length !== 1 || remaining[0]?.id !== second.serviceId || remaining[0].usageAmount !== 1) {
+      throw new Error("Повторное чтение не подтвердило сохранение второй связи.");
     }
-    const read = await client.resources.get(resourceId);
-    if (
-      read.serviceDescriptions?.length !== 1 ||
-      JSON.stringify(read.serviceDescriptions[0]) !== JSON.stringify(neighbour) ||
-      read.name !== baseline.name ||
-      read.usageType !== baseline.usageType
-    ) {
-      throw new Error("Повторное чтение не подтвердило сохранение соседа и root-полей.");
+    console.log("Вторая связь сохранена: OK");
+
+    // Снимаем последнюю связь: ресурс остаётся без услуг.
+    await client.resources.removeServiceLink(resourceId, second.serviceId, second.groupId);
+    const unlinked = await client.resources.get(resourceId);
+    if (unlinked.serviceDescriptions?.length) {
+      throw new Error("Повторное чтение вернуло снятую связь.");
     }
-    console.log("Соседняя связь и root-поля сохранены: OK");
+    console.log("Ресурс больше не привязан к услугам: OK");
   } catch (error) {
     hadPrimaryFailure = true;
     primaryFailure = error;

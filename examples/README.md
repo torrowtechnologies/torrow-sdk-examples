@@ -422,7 +422,7 @@ OTP и получение кода: `TORROW_AUTH_ACCOUNT_NAME`, `TORROW_AUTH_ACC
 | `item-resources` | Временный ресурс: количество, цена, надпись кнопки записи, настройки оплаты и no-op. | `node/item-resources/resource-items-patch.ts` | `required` | — | — | `yes` |
 | `item-resources` | Создание ресурса → `updateSolutionData` → `get` + сверка → удаление. | `node/item-resources/resource-items-update-solutiondata.ts` | `required` | — | — | `yes` |
 | `item-resources` | Воспроизводит серверный отказ: Service меняется после чтения SDK, но до PUT Resource. | `node/item-resources/resource-service-link-service-change.ts` | `required` | — | — | `yes` |
-| `item-resources` | Две временные услуги и один общий ресурс: адресно изменить одну связь, проверить no-op, | `node/item-resources/resource-service-link.ts` | `required` | — | — | `yes` |
+| `item-resources` | Привязать ресурс к двум услугам: первая связь, вторая, изменение количества, повтор без записи, снятие обеих. | `node/item-resources/resource-service-link.ts` | `required` | — | — | `yes` |
 | `item-services` | Создать услугу салона с двумя ресурсными группами и базовым набором уведомлений, создать и изменить ресурсы | `node/item-services/service-create-with-resources.ts` | `required` | — | — | `yes` |
 | `item-services` | Настройки услуги: create → чтение версии → patchBehaviorSettings → очистка полной заменой updateBehaviorSettings → delete. | `node/item-services/services-behavior-settings.ts` | `required` | — | — | `yes` |
 | `item-services` | Создание услуги с полями формы приложения Torrow (тип RegisterOnTime) и | `node/item-services/services-create-extended.ts` | `required` | — | — | `yes` |

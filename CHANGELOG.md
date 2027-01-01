@@ -2,6 +2,38 @@
 
 Версия примеров совпадает с версией пакетов `@torrow/sdk-*`.
 
+## 0.86.0 — 2026-12-30
+
+### Added
+
+- `ApiErrorName.InvalidClient` (`INVALID_CLIENT`) — сервер не принял ключ приложения: неизвестный `clientId` или неверный
+  `clientSecret` в `appCredentials`. Узнавайте отказ по `error.http?.apiErrorName`: категория зависит от статуса, новая версия
+  сервера отвечает 400 (`HttpFailure`) вместо 500 (`ServerFailure`). Повтор и новый вход не помогут, исправьте ключ; токены
+  сессии при таком отказе остаются.
+- **`resources.upsertServiceLink` добавляет ресурсу первую связь с услугой, `resources.removeServiceLink` снимает последнюю.**
+  Раньше оба метода отказывали, и первую связь приходилось записывать полной заменой ресурса. Снятие связи у ресурса без
+  услуг возвращает `changed: false` без записи.
+- `ResourceServiceLinkProblemCode` — почему `resources.upsertServiceLink` не принял группу услуги: её нет в услуге
+  (`ResourceGroupNotFound`) или её `usageType` не совпадает с ресурсом (`UsageTypeMismatch`). Код — в `problems[0].code`.
+- `ServiceConfigurationViolationCode.ResourceIdListNotAllowed` — у группы аренды, продажи или спецификации задан
+  `resourceIdList`.
+
+### Changed
+
+- **`services.create`, `services.patch` с `resourceGroupList` и `ServiceBuilder.create(...).build()` отклоняют непустой
+  `resourceIdList` у группы аренды, продажи и спецификации** (группа без `usageType` — спецификация): `InvalidInput` до
+  записи. Сервер такой список хранит, но ресурсы он не привязывает, и запись на них отклоняется. Уберите список и привяжите
+  каждый ресурс через `resources.upsertServiceLink`. Если вы передаёте в `patch` прочитанные группы, уберите список и у них.
+  Группы оплаты и билетов, `patch` других полей, `setPaymentResources` и `update` работают как прежде.
+- `resources.upsertServiceLink` и `resources.removeServiceLink` больше не отвечают `InsufficientData`, если у ресурса нет
+  связей с услугами.
+- `resources.upsertServiceLink` с группой, которой нет в услуге, отвечает `InvalidInput` вместо `InsufficientData`.
+
+### Fixed
+
+- `resources.upsertServiceLink` при добавлении новой связи отвечал `InvalidResponse` с неизвестным исходом, хотя сервер её
+  сохранял: незаданные `sortIndex` и `usageAmount` сервер возвращает как `null`. Теперь связь подтверждается.
+
 ## 0.85.0 — 2026-12-29
 
 ### Added

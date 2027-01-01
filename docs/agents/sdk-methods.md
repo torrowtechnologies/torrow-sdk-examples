@@ -772,7 +772,7 @@
 | `reject` | `PUT /api/v1/resources/{torrowId}/participation/reject` | body: **`profileId`**. |
 | `rejectOffer` | `PUT /api/v1/resources/{torrowId}/participation/rejectoffer` | invitee отклоняет приглашение. **`Offered`** → **`Rejected`**. Body: **`profileId`**. В UI часто только Hide announcement без этого вызова. |
 | `removeFromPersonalList` | `DELETE /api/v1/resources/personallist/{id}` | убирает элемент из личного списка текущего пользователя; сам элемент не удаляется. |
-| `removeServiceLink` | — | Удаляет одну связь, если после неё остаётся непустой подтверждённый список. |
+| `removeServiceLink` | — | Удаляет одну связь ресурса с группой услуги, сохраняя остальные; последнюю связь тоже можно снять. |
 | `removeTags` | — | Удаляет перечисленные теги; отсутствующие игнорируются, остальные теги не меняются. `GET` → `PUT .../tags` с проверкой прочитанной версии; нечего удалять — запись не выполняется (`changed: false`). У услуги и ресурса тег настройки поведения во входе — `InvalidInput` до HTTP с `problems[]` (путь `tags[i]`). |
 | `requestAccess` | `PUT /api/v1/resources/{torrowId}/participation/requestaccess` | запрос доступа (не-владелец). Body: **`profileId`**. Новый участник → **`Requested`**; некоторые существующие состояния → **`Accepted`**. Проверять возвращённый participantState; после Accepted заново прочитать элемент и проверить полноту содержимого. Владелец своего item вызвать не может. Дальше: {@link grantAccess} / {@link declineAccess} / {@link revokeAccessRequest}. |
 | `returnOrder` | `POST /api/v1/resources/{id}/returnorder` | Снимает с ресурса назначенный ему заказ (обратное к `pickOrder`). |
@@ -803,7 +803,7 @@
 | `updateTags` | `PUT /api/v1/resources/{torrowId}/tags` | заменяет весь список тегов; `[]` очищает. |
 | `updateTorrowAccountId` | `PUT /api/v1/resources/{torrowId}/torrowaccount/id` | тело: JSON-string account id. |
 | `updateUniqueName` | `PUT /api/v1/resources/{itemId}/uniquename` | Задаёт уникальное имя элемента — короткий публичный адрес (`getByUniqueName` читает по нему). |
-| `upsertServiceLink` | — | Адресно добавляет или изменяет одну связь ресурса с группой услуги, сохраняя остальные связи. |
+| `upsertServiceLink` | — | Адресно добавляет или изменяет одну связь ресурса с группой услуги, сохраняя остальные связи. Подходит и для первой связи: ресурс, созданный без услуги, привязывается тем же вызовом. |
 
 ## client.resources.storage
 

@@ -7315,7 +7315,7 @@
     {
       "id": "item-resources.resource-service-link",
       "domain": "item-resources",
-      "title": "Две временные услуги и один общий ресурс: адресно изменить одну связь, проверить no-op,",
+      "title": "Привязать ресурс к двум услугам: первая связь, вторая, изменение количества, повтор без записи, снятие обеих.",
       "file": "node/item-resources/resource-service-link.ts",
       "auth": "required",
       "mutates": true,
